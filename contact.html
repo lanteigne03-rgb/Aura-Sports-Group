@@ -36,9 +36,16 @@
   <link rel="preload" href="assets/fonts/DharmaGothicE_ExBold_I.woff2" as="font" type="font/woff2" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@400;500;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-  <!-- Password gate (see js/gate.js) -->
-  <link rel="stylesheet" href="css/gate.css">
-  <script src="js/gate.js"></script>
+  <!-- The one page outside the password gate (js/gate.js), so anyone can write to the agency. Until
+       this browser has been given the password, the menu and footer, which lead to pages behind the
+       gate, are left out, and the form offers to ask for it. The key is STORAGE_KEY in js/gate.js. -->
+  <script>
+    (function () {
+      var unlocked = false;
+      try { unlocked = window.sessionStorage.getItem("asg.gate.v1") === "1"; } catch (e) {}
+      if (!unlocked) document.documentElement.classList.add("is-visitor");
+    })();
+  </script>
   <style>
     .contact-form {
       max-width: 864px;
@@ -89,17 +96,60 @@
     .field:focus-within label { color: var(--gold-500); }
     .field textarea { min-height: 120px; resize: vertical; }
     .field--message { width: 100%; max-width: 420px; align-self: center; }
+    .field [aria-invalid="true"] { border-color: #e0654f; }
+    .field-error { color: #e0654f; font-size: 13px; line-height: 1.4; }
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      color: var(--grey-250);
+      font-size: 14px;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+    .check input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--gold-500); cursor: pointer; }
+    .check input:focus-visible { outline: 1px solid var(--gold-500); outline-offset: 3px; }
     .contact-hero { background: var(--ink-850); padding: 140px var(--pad-x) 50px; }
     .form-section { padding-top: 80px; padding-bottom: 110px; }
-    .form-note {
-      display: none;
-      color: var(--gold-400);
-      font-size: 13px;
-      letter-spacing: 0.5px;
-      text-align: center;
-    }
-    .form-note--error { color: #e0654f; }
+    .form-note { color: #e0654f; font-size: 14px; line-height: 1.5; text-align: center; }
     .btn--primary[disabled] { opacity: 0.6; cursor: not-allowed; }
+    .form-thanks { max-width: 560px; margin: 0 auto; text-align: center; outline: none; }
+    .form-thanks h2 {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 800;
+      font-size: clamp(32px, 4vw, 44px);
+      line-height: 1.05;
+      text-transform: uppercase;
+      color: var(--white-off);
+    }
+    .form-thanks p { margin-top: 16px; color: var(--grey-250); font-size: 16px; line-height: 1.6; }
+    [hidden] { display: none !important; }
+
+    /* Before the password: the form on its own, with the logo and a way back. */
+    .visitor-only { display: none !important; }
+    .is-visitor .visitor-only { display: flex !important; }
+    .is-visitor .site-nav,
+    .is-visitor .site-footer { display: none; }
+    .is-visitor .contact-hero { padding-top: 56px; text-align: center; }
+    .visitor-logo { justify-content: center; margin-bottom: 36px; }
+    .visitor-logo img { width: min(220px, 56vw); height: auto; }
+    .visitor-back {
+      justify-content: center;
+      width: max-content;
+      margin: 48px auto 0;
+      color: var(--grey-350);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .visitor-back:hover { color: var(--gold-400); }
+    .visitor-back:focus-visible { outline: 1px solid var(--gold-500); outline-offset: 3px; }
   </style>
   <script type="application/ld+json">
 {
@@ -188,61 +238,79 @@
 
   <!-- Hero -->
   <section class="page-hero contact-hero">
+    <a class="visitor-only visitor-logo" href="/" aria-label="Aura Sports Group — Home">
+      <img src="assets/img/aura-logo-gold.png" alt="Aura Sports Group" width="1000" height="293">
+    </a>
     <h1><span class="gold-text">Contact</span><span class="sr-only"> — Aura Sports Group</span></h1>
   </section>
 
   <!-- Form -->
   <section class="section form-section">
-    <form class="contact-form" id="contactForm" novalidate>
-      <input type="hidden" name="access_key" value="4ba98fc8-1334-481c-ae9a-8769641c0b4e">
-      <input type="hidden" name="subject" value="New Contact Form Submission — Aura Sports Group">
-      <input type="hidden" name="from_name" value="Aura Sports Group Website">
+    <!-- Entries go to the agency's CRM (js/contact-form.js). -->
+    <form class="contact-form" id="contactForm" data-endpoint="https://crm.aurasmg.com/website-inquiries" novalidate>
       <div class="form-row">
         <div class="field">
           <label for="f-name">Name</label>
-          <input id="f-name" name="name" type="text" placeholder="Your name" required>
+          <input id="f-name" name="name" type="text" placeholder="Your name" autocomplete="name" maxlength="150" aria-describedby="e-name" required>
+          <p class="field-error" id="e-name" data-error-for="name" hidden></p>
         </div>
         <div class="field">
           <label for="f-email">Email</label>
-          <input id="f-email" name="email" type="email" placeholder="you@example.com" required>
+          <input id="f-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="254" aria-describedby="e-email" required>
+          <p class="field-error" id="e-email" data-error-for="email" hidden></p>
         </div>
       </div>
       <div class="form-row">
         <div class="field">
-          <label for="f-phone">Phone</label>
-          <input id="f-phone" name="phone" type="tel" placeholder="(555) 555-5555">
+          <label for="f-phone">Phone (Optional)</label>
+          <input id="f-phone" name="phone" type="tel" placeholder="(555) 555-5555" autocomplete="tel" maxlength="40">
         </div>
         <div class="field">
           <label for="f-role">I am a…</label>
-          <select id="f-role" name="role" required>
+          <select id="f-role" name="inquiryType" aria-describedby="e-role" required>
             <option value="" disabled selected>Select…</option>
-            <option>NFL Player</option>
-            <option>College Player</option>
-            <option>Recruit</option>
-            <option>Parent / Family</option>
-            <option>Coach</option>
-            <option>Other</option>
+            <option value="nfl_player">NFL Player</option>
+            <option value="college_player">College Player</option>
+            <option value="recruit">Recruit</option>
+            <option value="parent">Parent / Family</option>
+            <option value="coach">Coach</option>
+            <option value="other">Other</option>
           </select>
+          <p class="field-error" id="e-role" data-error-for="inquiryType" hidden></p>
         </div>
       </div>
       <div class="form-row">
         <div class="field">
           <label for="f-team">School / Team (Optional)</label>
-          <input id="f-team" name="team" type="text" placeholder="Your school or team">
+          <input id="f-team" name="team" type="text" placeholder="Your school or team" maxlength="150">
         </div>
         <div class="field">
           <label for="f-position">Position / Role (Optional)</label>
-          <input id="f-position" name="position" type="text" placeholder="Your position or role">
+          <input id="f-position" name="position" type="text" placeholder="Your position or role" maxlength="100">
         </div>
       </div>
       <div class="field field--message">
         <label for="f-message">Message</label>
-        <textarea id="f-message" name="message" placeholder="Tell us about yourself and your goals."></textarea>
+        <textarea id="f-message" name="message" placeholder="Tell us about yourself and your goals." maxlength="5000"></textarea>
       </div>
-      <div class="h-captcha" data-captcha="true"></div>
+      <label class="check visitor-only">
+        <input name="wantsPassword" type="checkbox">
+        <span>I'd like the password to view the full website</span>
+      </label>
+      <!-- Nobody sees this field; programs that fill in every field give themselves away. -->
+      <div class="sr-only" aria-hidden="true">
+        <label for="f-topic">Leave this empty</label>
+        <input id="f-topic" name="topic" type="text" tabindex="-1" autocomplete="off">
+      </div>
       <button class="btn btn--primary" type="submit" id="formSubmit">Submit</button>
-      <p class="form-note" id="formNote"></p>
+      <p class="form-note" id="formNote" role="alert" hidden></p>
+      <noscript><p class="form-note">Please turn on JavaScript to send this form.</p></noscript>
     </form>
+    <div class="form-thanks" id="formThanks" tabindex="-1" hidden>
+      <h2>Thank you</h2>
+      <p>Your message has been sent. We'll be in touch soon.</p>
+    </div>
+    <a class="visitor-only visitor-back" href="/">Back to the site</a>
   </section>
 
   <footer class="site-footer">
@@ -279,59 +347,7 @@
     </div>
   </footer>
 
-  <script src="https://web3forms.com/client/script.js" async defer></script>
   <script src="js/site.js"></script>
-  <script>
-    document.getElementById("contactForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      var form = e.target;
-      var submitBtn = document.getElementById("formSubmit");
-      var note = document.getElementById("formNote");
-
-      var hCaptchaField = form.querySelector('[name="h-captcha-response"]');
-      if (!hCaptchaField || !hCaptchaField.value) {
-        note.textContent = "Please complete the captcha before submitting.";
-        note.className = "form-note form-note--error";
-        note.style.display = "block";
-        return;
-      }
-
-      note.className = "form-note";
-      note.style.display = "none";
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Sending…";
-
-      var formData = new FormData(form);
-      var payload = Object.fromEntries(formData.entries());
-
-      fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload)
-      })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          if (data.success) {
-            form.reset();
-            note.textContent = "Thank you — your message has been sent. We'll be in touch soon.";
-            note.className = "form-note";
-          } else {
-            note.textContent = "Something went wrong. Please try again or email us directly.";
-            note.className = "form-note form-note--error";
-          }
-          note.style.display = "block";
-        })
-        .catch(function () {
-          note.textContent = "Something went wrong. Please try again or email us directly.";
-          note.className = "form-note form-note--error";
-          note.style.display = "block";
-        })
-        .finally(function () {
-          submitBtn.disabled = false;
-          submitBtn.textContent = "Submit";
-        });
-    });
-  </script>
+  <script src="js/contact-form.js"></script>
 </body>
 </html>

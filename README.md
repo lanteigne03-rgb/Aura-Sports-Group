@@ -10,6 +10,7 @@ Static site built from the Figma design (`Aura Sports Group — Website`). No bu
 
 - `css/styles.css` — design tokens (colors, type, spacing from the Figma design system) + shared components
 - `js/news-data.js` / `js/news.js` — the news article list, and the script that renders it (home page tiles, News page, pagination)
+- `js/contact-form.js` — sends the contact form to the agency's CRM (see below)
 - `js/site.js` — injects the shared nav / CTA module / footer, handles scroll nav, mobile menu, reveal animations, and image fallbacks
 
 ## Adding a news article
@@ -20,6 +21,15 @@ News lives in one file: `js/news-data.js`. The home page "Headlines" section sho
 2. Copy an entry in `js/news-data.js`, paste it anywhere in the list, and fill in `title`, `publication`, `url`, `date` (`YYYY-MM-DD`), `image` and `alt`. Order in the file doesn't matter — articles are sorted newest first by `date`.
 
 The field reference is at the top of that file.
+
+## The contact form
+
+`contact.html` sends what a visitor writes to the agency's CRM (https://crm.aurasmg.com), where Admins and Managers see it on the Home page under **Website inquiries**. No form service is involved. If the CRM can't be reached, the visitor is asked to try again and keeps what they typed.
+
+- It's the only page outside the password gate. Until someone enters the password, it shows the form without the menu and footer, with a box to ask for the password. `request-access.html` only forwards old links to it.
+- The CRM takes entries from aurasmg.com only. If the site moves to another address, set `WEBSITE_ORIGINS` in the CRM's settings.
+- A new choice under "I am a…" has to be added in the CRM first (`INQUIRY_TYPES`).
+- Spam is caught by the CRM, with no captcha: a hidden field that only programs fill in, and a check for forms sent too fast. Doubtful entries go to the CRM's Spam tab.
 
 ## Dropping in real photos
 
@@ -50,5 +60,4 @@ The design uses **Dharma Gothic E ExBold Italic** (commercial). The site falls b
 - Replace the `[ Name ]` / title placeholders and photos on the Our Team page with real profiles.
 - Build out the Brand Inquiries page (currently a placeholder shell) — flagged in the design.
 - Replace `[ PUBLICATION ] / [ Headline ]` article placeholders on Home with real coverage.
-- Wire the contact form (`contact.html`) to your email service or backend.
 - Add real social links in the footer (`js/site.js`).

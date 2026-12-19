@@ -35,9 +35,10 @@
   var POSTER_SRC = BASE + "assets/img/hero-poster.jpg";
   var LOGO_SRC = BASE + "assets/img/aura-logo-gold.png";
   var INSTAGRAM_URL = "https://www.instagram.com/aurasports/?hl=en";
-  /* request-access.html is the only ungated page: logo, form, nothing else.
-     The rest of the site — the contact page included — stays behind the gate. */
-  var CONTACT_URL = BASE + "request-access";
+  /* contact.html is the only ungated page. Before the password is entered it
+     shows the form alone, without the menu and footer, and offers to ask for
+     the password. The rest of the site stays behind the gate. */
+  var CONTACT_URL = BASE + "contact";
 
   /* ---------- Locked? ---------- */
 
